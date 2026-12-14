@@ -196,6 +196,68 @@
       font-weight: 600;
     }
 
+    .toolbar button.secondary { background: white; color: #0a2540; border: 1px solid #0a2540; }
+    .toolbar button.secondary:hover { background: #f0f4f8; }
+
+    .pool-panel {
+      display: none;
+      padding: 16px 20px 18px;
+      background: #f7faff;
+      border-bottom: 1px solid #c8d6e5;
+    }
+    .pool-panel.open { display: block; }
+    .pool-panel h3 { font-size: 1rem; margin-bottom: 4px; }
+    .pool-panel .hint { font-size: 0.82rem; color: #4a5a7a; margin-bottom: 12px; line-height: 1.4; }
+
+    .add-form { display: flex; gap: 8px; flex-wrap: wrap; }
+    .add-form input {
+      border: 1px solid #c8d6e5;
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      color: #1a2a4a;
+    }
+    .add-form input.emoji-in { width: 64px; text-align: center; }
+    .add-form input.word-in { flex: 1; min-width: 160px; }
+    .add-form button, .pool-actions button {
+      background: #0a2540;
+      color: white;
+      border: none;
+      padding: 8px 16px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .pool-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; align-items: center; }
+    .pool-actions button.ghost { background: white; color: #0a2540; border: 1px solid #c8d6e5; }
+    .pool-status { font-size: 0.82rem; color: #2e7d32; min-height: 1em; }
+
+    .custom-list { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+    .custom-list li {
+      background: white;
+      border: 1px solid #c8d6e5;
+      border-radius: 999px;
+      padding: 4px 6px 4px 12px;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .custom-list li button {
+      background: none;
+      border: none;
+      cursor: pointer;
+      font-size: 1rem;
+      line-height: 1;
+      color: #7a8aa8;
+      padding: 2px 6px;
+      border-radius: 999px;
+    }
+    .custom-list li button:hover { background: #fde8e8; color: #b42318; }
+    .custom-list .empty { color: #7a8aa8; font-size: 0.85rem; border: none; background: none; padding: 0; }
+
     @keyframes pop {
       0% { transform: scale(0.6); opacity: 0; }
       100% { transform: scale(1); opacity: 1; }
@@ -215,7 +277,7 @@
     @media print {
       body { background: white; padding: 0; }
       .card { box-shadow: none; border: 1px solid #ccc; }
-      .toolbar, #bingo-overlay { display: none !important; }
+      .toolbar, .pool-panel, #bingo-overlay { display: none !important; }
     }
   </style>
 </head>
@@ -229,6 +291,23 @@
 
     <div class="toolbar">
       <button type="button" id="scramble-btn">Scramble card</button>
+      <button type="button" id="pool-btn" class="secondary" aria-expanded="false" aria-controls="pool-panel">Add words</button>
+    </div>
+
+    <div class="pool-panel" id="pool-panel">
+      <h3>Add to the scramble pool</h3>
+      <p class="hint">Your words join the pool and can show up the next time you scramble. They're saved in this browser. To give them to someone else, copy the share link and send it to them. Opening it adds your words to their pool.</p>
+      <form class="add-form" id="add-form" autocomplete="off">
+        <input class="emoji-in" id="emoji-in" maxlength="4" placeholder="💬" aria-label="Emoji (optional)">
+        <input class="word-in" id="word-in" maxlength="40" placeholder="e.g. Circle back" aria-label="Word or phrase" required>
+        <button type="submit">Add</button>
+      </form>
+      <ul class="custom-list" id="custom-list"></ul>
+      <div class="pool-actions">
+        <button type="button" id="share-btn">Copy share link</button>
+        <button type="button" id="scramble-now-btn" class="ghost">Scramble with new words</button>
+        <span class="pool-status" id="pool-status" role="status"></span>
+      </div>
     </div>
 
     <div class="bingo-grid" id="bingo-grid"></div>
@@ -248,33 +327,112 @@
 
   <script>
     const ITEMS = [
-      { icon: "🟩", label: "Zendesk<br>Back End" },
+      { icon: "🟩", label: "Zendesk\nBack End" },
       { icon: "🟨", label: "JavaScript" },
       { icon: "👔", label: "Bill Dickens" },
       { icon: "📡", label: "Cisco" },
       { icon: "👥", label: "VP" },
       { icon: "⚖️", label: "Legal" },
       { icon: "👤", label: "Arnd" },
-      { icon: "💬", label: "Leadership<br>Meeting" },
+      { icon: "💬", label: "Leadership\nMeeting" },
       { icon: "📈", label: "Trends" },
-      { icon: "🎣", label: "Social<br>Engineering" },
+      { icon: "🎣", label: "Social\nEngineering" },
       { icon: "⚙️", label: "Macro" },
       { icon: "📄", label: "KB Article" },
       { icon: "📶", label: "Ping" },
       { icon: "🖥️", label: "Sockets" },
       { icon: "👍", label: "“Be nice”" },
       { icon: "🏆", label: "Hero Story" },
-      { icon: "📰", label: "New &<br>Noteworthy" },
-      { icon: "🅰️", label: "A+<br>Certification" },
-      { icon: "🎵", label: "Jay Z’s<br>Producer" },
-      { icon: "💻", label: "Computer<br>Science" },
+      { icon: "📰", label: "New &\nNoteworthy" },
+      { icon: "🅰️", label: "A+\nCertification" },
+      { icon: "🎵", label: "Jay Z’s\nProducer" },
+      { icon: "💻", label: "Computer\nScience" },
       { icon: "⏰", label: "Approve Time" },
       { icon: "🪞", label: "Mirroring" },
-      { icon: "🤝", label: "Help Each<br>Other" },
+      { icon: "🤝", label: "Help Each\nOther" },
       { icon: "🗨️", label: "Web Chat" }
     ];
 
     const FREE = { icon: "⭐", label: "FREE SPACE", free: true };
+    const STORE_KEY = "meetingBingo.customWords.v1";
+    const DEFAULT_CUSTOM_ICON = "✏️";
+    const MAX_LABEL = 40;
+    const MAX_CUSTOM = 100;
+
+    // ---- Custom word pool (saved per browser, shared via link) ----
+    let customItems = loadCustom();
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function cleanItem(raw) {
+      if (!raw || typeof raw !== "object") return null;
+      const label = String(raw.l ?? raw.label ?? "").replace(/\s+/g, " ").trim().slice(0, MAX_LABEL);
+      if (!label) return null;
+      const icon = Array.from(String(raw.i ?? raw.icon ?? "").trim()).slice(0, 4).join("") || DEFAULT_CUSTOM_ICON;
+      return { icon, label, custom: true };
+    }
+
+    function loadCustom() {
+      try {
+        const data = JSON.parse(localStorage.getItem(STORE_KEY) || "[]");
+        return Array.isArray(data) ? data.map(cleanItem).filter(Boolean).slice(0, MAX_CUSTOM) : [];
+      } catch (e) { return []; }
+    }
+
+    function saveCustom() {
+      try {
+        localStorage.setItem(STORE_KEY, JSON.stringify(customItems.map(x => ({ i: x.icon, l: x.label }))));
+      } catch (e) { /* storage unavailable: words last for this visit only */ }
+    }
+
+    const norm = s => s.replace(/\s+/g, " ").trim().toLowerCase();
+
+    function isDuplicate(label) {
+      const n = norm(label);
+      return ITEMS.some(x => norm(x.label) === n) || customItems.some(x => norm(x.label) === n);
+    }
+
+    function addCustom(raw) {
+      const item = cleanItem(raw);
+      if (!item || isDuplicate(item.label) || customItems.length >= MAX_CUSTOM) return false;
+      customItems.push(item);
+      return true;
+    }
+
+    // Share links carry words in the URL hash: #add=<base64url JSON>
+    function encodeShare(items) {
+      const json = JSON.stringify(items.map(x => ({ i: x.icon, l: x.label })));
+      const bytes = new TextEncoder().encode(json);
+      let bin = "";
+      bytes.forEach(b => { bin += String.fromCharCode(b); });
+      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    }
+
+    function decodeShare(str) {
+      try {
+        const b64 = str.replace(/-/g, "+").replace(/_/g, "/");
+        const bin = atob(b64 + "===".slice((b64.length + 3) % 4));
+        const bytes = Uint8Array.from(bin, c => c.charCodeAt(0));
+        const data = JSON.parse(new TextDecoder().decode(bytes));
+        return Array.isArray(data) ? data : [];
+      } catch (e) { return []; }
+    }
+
+    function importFromHash() {
+      const m = location.hash.match(/^#add=([A-Za-z0-9_-]+)/);
+      if (!m) return 0;
+      let added = 0;
+      decodeShare(m[1]).forEach(raw => { if (addCustom(raw)) added++; });
+      if (added) saveCustom();
+      try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+      return added;
+    }
+
+    function labelHtml(item) {
+      return escapeHtml(item.label).replace(/\n/g, "<br>");
+    }
 
     const winningCombos = [
       [0,1,2,3,4],[5,6,7,8,9],[10,11,12,13,14],[15,16,17,18,19],[20,21,22,23,24],
@@ -295,16 +453,16 @@
 
     function buildBoard(resetChecks) {
       const grid = document.getElementById("bingo-grid");
-      const items = shuffle(ITEMS);
+      const items = shuffle(ITEMS.concat(customItems)).slice(0, 24);
       items.splice(12, 0, FREE);
 
       grid.innerHTML = items.map((item, i) => `
         <div class="cell${item.free ? " free" : ""}">
-          <div class="icon">${item.icon}</div>
+          <div class="icon">${escapeHtml(item.icon)}</div>
           <div class="check-wrap">
-            <input type="checkbox" data-index="${i}" aria-label="${item.label.replace(/<br>/g, " ")}" ${item.free ? "checked" : ""}>
+            <input type="checkbox" data-index="${i}" aria-label="${escapeHtml(item.label.replace(/\n/g, " "))}" ${item.free ? "checked" : ""}>
           </div>
-          <div class="label">${item.label}</div>
+          <div class="label">${labelHtml(item)}</div>
         </div>
       `).join("");
 
@@ -340,7 +498,89 @@
       buildBoard();
     });
 
+    // ---- Add-words panel ----
+    const panel = document.getElementById("pool-panel");
+    const poolBtn = document.getElementById("pool-btn");
+    const listEl = document.getElementById("custom-list");
+    const statusEl = document.getElementById("pool-status");
+    const wordIn = document.getElementById("word-in");
+    const emojiIn = document.getElementById("emoji-in");
+    let statusTimer;
+
+    function setStatus(msg, isError) {
+      statusEl.textContent = msg;
+      statusEl.style.color = isError ? "#b42318" : "#2e7d32";
+      clearTimeout(statusTimer);
+      statusTimer = setTimeout(() => { statusEl.textContent = ""; }, 4000);
+    }
+
+    function renderCustomList() {
+      if (!customItems.length) {
+        listEl.innerHTML = '<li class="empty">No added words yet.</li>';
+        return;
+      }
+      listEl.innerHTML = customItems.map((x, i) => `
+        <li>${escapeHtml(x.icon)} ${escapeHtml(x.label)}
+          <button type="button" data-remove="${i}" aria-label="Remove ${escapeHtml(x.label)}">×</button>
+        </li>`).join("");
+    }
+
+    function togglePanel(open) {
+      const show = open ?? !panel.classList.contains("open");
+      panel.classList.toggle("open", show);
+      poolBtn.setAttribute("aria-expanded", String(show));
+      poolBtn.textContent = show ? "Close" : "Add words";
+      if (show) wordIn.focus();
+    }
+
+    poolBtn.addEventListener("click", () => togglePanel());
+
+    document.getElementById("add-form").addEventListener("submit", e => {
+      e.preventDefault();
+      const label = wordIn.value.trim();
+      if (!label) return;
+      if (customItems.length >= MAX_CUSTOM) { setStatus("The pool is full.", true); return; }
+      if (isDuplicate(label)) { setStatus("That one's already in the pool.", true); return; }
+      addCustom({ i: emojiIn.value, l: label });
+      saveCustom();
+      renderCustomList();
+      wordIn.value = "";
+      emojiIn.value = "";
+      wordIn.focus();
+      setStatus("Added. It can appear on your next scramble.");
+    });
+
+    listEl.addEventListener("click", e => {
+      const btn = e.target.closest("button[data-remove]");
+      if (!btn) return;
+      customItems.splice(Number(btn.dataset.remove), 1);
+      saveCustom();
+      renderCustomList();
+    });
+
+    document.getElementById("share-btn").addEventListener("click", async () => {
+      if (!customItems.length) { setStatus("Add a word first.", true); return; }
+      const url = location.origin + location.pathname + "#add=" + encodeShare(customItems);
+      try {
+        await navigator.clipboard.writeText(url);
+        setStatus("Link copied. Send it to anyone.");
+      } catch (e) {
+        window.prompt("Copy this link:", url);
+      }
+    });
+
+    document.getElementById("scramble-now-btn").addEventListener("click", () => {
+      buildBoard();
+      setStatus("Scrambled.");
+    });
+
+    const imported = importFromHash();
+    renderCustomList();
     buildBoard();
+    if (imported) {
+      togglePanel(true);
+      setStatus(`Added ${imported} shared word${imported === 1 ? "" : "s"} to your pool.`);
+    }
   </script>
 </body>
 </html>
